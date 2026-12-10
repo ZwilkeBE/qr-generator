@@ -155,7 +155,13 @@
       background-color: #4a5568;
     }
 
-    /* A4-pagina container (25 kaarten per pagina: 5x5) */
+    .print-hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    /* Volledige A4-pagina container (210mm x 297mm = exact 5x5 kaarten zonder buitenrand) */
     .pages-wrapper {
       display: flex;
       flex-direction: column;
@@ -166,31 +172,40 @@
     .grid {
       display: flex;
       flex-wrap: wrap;
-      width: 200mm;
-      height: 282mm;
+      width: 210mm;
+      height: 297mm;
       margin: 0 auto;
       background: white;
       align-content: flex-start;
       box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
     }
 
-    /* Individueel kaartje gedimensioneerd voor 25 stuks per A4 */
+    /* 25 identieke kaarten: 42mm breed x 59.4mm hoog */
     .card {
-      width: 40mm;
-      height: 56.4mm;
-      padding: 1mm;
+      width: 42mm;
+      height: 59.4mm;
+      padding: 2mm;
       text-align: center;
       background: white;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: flex-start;
-      border: 1px dashed #cbd5e1;
+      justify-content: center;
       page-break-inside: avoid;
       overflow: hidden;
     }
 
-    /* Titel met subtiele witruimte boven de QR-code */
+    /* Snijlijn alleen tussen de 5 kolommen onderling (niet aan de rechter buitenrand) */
+    .card:not(:nth-child(5n)) {
+      border-right: 1px dashed #cbd5e1;
+    }
+
+    /* Snijlijn alleen tussen de 5 rijen onderling (niet aan de onderste buitenrand) */
+    .card:not(:nth-child(n+21)) {
+      border-bottom: 1px dashed #cbd5e1;
+    }
+
+    /* Titel met gelijke afstand tot de snijlijn als de icoontjes onderaan */
     .header-title {
       font-size: 7.5pt;
       font-weight: 900;
@@ -239,20 +254,21 @@
     }
 
     .item-icon {
-      height: 22px;
+      height: 21px;
       width: auto;
       max-width: 100%;
       object-fit: contain;
     }
 
-    /* Print instellingen voor perfecte A4-uitlijning */
+    /* Print instellingen: randloos A4 zodat alleen reepjes geknipt hoeven worden */
     @media print {
       @page {
         size: A4 portrait;
-        margin: 4mm 5mm;
+        margin: 0;
       }
 
-      body {
+      html, body {
+        width: 210mm;
         background: white;
         padding: 0;
         margin: 0;
@@ -268,6 +284,8 @@
       }
 
       .grid {
+        width: 210mm;
+        height: 297mm;
         box-shadow: none;
         page-break-after: always;
         break-after: page;
@@ -278,8 +296,12 @@
         break-after: auto;
       }
 
-      .card {
-        border: 1px dashed #b0b7c3;
+      .card:not(:nth-child(5n)) {
+        border-right: 1px dashed #b0b7c3;
+      }
+
+      .card:not(:nth-child(n+21)) {
+        border-bottom: 1px dashed #b0b7c3;
       }
     }
   </style>
@@ -330,6 +352,8 @@
       <button type="button" class="btn-secondary" onclick="window.print()">2. Opslaan als PDF / Afdrukken</button>
       <button type="button" class="btn-clear" onclick="wisAlles()">Wissen</button>
     </div>
+
+    <p class="print-hint">Tip bij printen/PDF: kies <strong>Marges: Geen</strong> en <strong>Schaal: 100%</strong> zodat alle 25 bonnen tot aan de bladrand vullen en je alleen rechte reepjes hoeft te knippen.</p>
   </div>
 
   <div class="pages-wrapper" id="qrGrid"></div>
@@ -404,7 +428,7 @@
 
       const selectedIcons = getSelectedIcons();
       const iconsHtml = selectedIcons
-        .map(icon => `<img src="${icon.src}" class="item-icon" alt="${icon.alt}">`)
+        .map(icon => `<img src="${icon.src}" class="item-icon" alt="${icon.alt}" onerror="this.style.display='none'">`)
         .join('');
 
       for (let i = 0; i < codes.length; i += CODES_PER_PAGE) {
