@@ -1,1 +1,445 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>POGO GENT QR Generator (25 per A4)</title>
+  <link rel="icon" type="image/png" href="/pogo-logo.png">
+  <link rel="apple-touch-icon" href="/pogo-logo.png">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      padding: 20px;
+      color: #222;
+    }
+
+    .input-section {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      max-width: 680px;
+      margin: 0 auto 24px auto;
+    }
+
+    .input-section h2 {
+      margin-bottom: 10px;
+      font-size: 20px;
+    }
+
+    label {
+      font-weight: bold;
+      font-size: 14px;
+      display: block;
+      margin-top: 12px;
+      margin-bottom: 5px;
+    }
+
+    .title-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 14px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    .btn-preset {
+      margin-top: 0;
+      margin-right: 0;
+      padding: 8px 12px;
+      font-size: 12px;
+      background-color: #4a5568;
+      white-space: nowrap;
+    }
+
+    .btn-preset:hover {
+      background-color: #2d3748;
+    }
+
+    textarea {
+      width: 100%;
+      height: 140px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 13px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      resize: vertical;
+    }
+
+    .status-bar {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #4a5568;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .duplicate-warning {
+      color: #c53030;
+      font-weight: bold;
+    }
+
+    .icons-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-top: 6px;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+    }
+
+    .icon-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: normal;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .button-row {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      background-color: #e60012;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    button:hover {
+      background-color: #cc0010;
+    }
+
+    .btn-secondary {
+      background-color: #2196F3;
+    }
+
+    .btn-secondary:hover {
+      background-color: #0b7dda;
+    }
+
+    .btn-clear {
+      background-color: #718096;
+    }
+
+    .btn-clear:hover {
+      background-color: #4a5568;
+    }
+
+    /* A4-pagina container (25 kaarten per pagina: 5x5) */
+    .pages-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .grid {
+      display: flex;
+      flex-wrap: wrap;
+      width: 200mm;
+      height: 282mm;
+      margin: 0 auto;
+      background: white;
+      align-content: flex-start;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Individueel kaartje gedimensioneerd voor 25 stuks per A4 */
+    .card {
+      width: 40mm;
+      height: 56.4mm;
+      padding: 1mm;
+      text-align: center;
+      background: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      border: 1px dashed #cbd5e1;
+      page-break-inside: avoid;
+      overflow: hidden;
+    }
+
+    /* Titel met subtiele witruimte boven de QR-code */
+    .header-title {
+      font-size: 7.5pt;
+      font-weight: 900;
+      color: #000;
+      margin-bottom: 1.5mm;
+      line-height: 1;
+      letter-spacing: 0.1px;
+      text-transform: uppercase;
+    }
+
+    /* QR-code exact 31x31mm */
+    .card img.qr-img {
+      width: 31mm;
+      height: 31mm;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* Zwarte balk met absolute horizontale en verticale centrering */
+    .code-box {
+      background-color: #000;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      font-size: 7.5pt;
+      font-weight: bold;
+      height: 18px;
+      width: 31mm;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.5px;
+      word-break: break-all;
+      line-height: 1;
+    }
+
+    /* Rij met icoontjes */
+    .icons-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 31mm;
+      margin-top: 1.5mm;
+      padding: 0;
+      gap: 2px;
+    }
+
+    .item-icon {
+      height: 22px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    /* Print instellingen voor perfecte A4-uitlijning */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 4mm 5mm;
+      }
+
+      body {
+        background: white;
+        padding: 0;
+        margin: 0;
+      }
+
+      .input-section {
+        display: none;
+      }
+
+      .pages-wrapper {
+        display: block;
+        gap: 0;
+      }
+
+      .grid {
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .grid:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .card {
+        border: 1px dashed #b0b7c3;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="input-section">
+    <h2>POGO GENT QR Generator (25 per pagina)</h2>
+
+    <label for="headerInput">Titel boven QR-code:</label>
+    <div class="title-row">
+      <input type="text" id="headerInput" value="POGO GENT 10/12">
+      <button type="button" class="btn-preset" onclick="setTodayHeader()">Vandaag invullen</button>
+    </div>
+
+    <label for="codesInput">Codes (ook 250+ codes in één keer mogelijk):</label>
+    <textarea id="codesInput" placeholder="Plak hier je codes (gescheiden door nieuwe regels, komma's of spaties)..." oninput="updateCodeStatus()"></textarea>
+
+    <div class="status-bar">
+      <span id="codeCountInfo">0 codes — 0 A4-pagina's</span>
+      <span id="duplicateWarning" class="duplicate-warning"></span>
+    </div>
+
+    <label>Icoontjes op de bon:</label>
+    <div class="icons-picker" id="iconsPicker">
+      <label class="icon-option">
+        <input type="checkbox" value="starpiece.png" data-label="Starpiece" checked> Starpiece
+      </label>
+      <label class="icon-option">
+        <input type="checkbox" value="raidpass.png" data-label="Raid Pass" checked> Raid Pass
+      </label>
+      <label class="icon-option">
+        <input type="checkbox" value="incubator.png" data-label="Incubator" checked> Incubator
+      </label>
+      <label class="icon-option">
+        <input type="checkbox" value="incense.png" data-label="Incense" checked> Incense
+      </label>
+      <label class="icon-option">
+        <input type="checkbox" value="luckyegg.png" data-label="Lucky Egg"> Lucky Egg
+      </label>
+      <label class="icon-option">
+        <input type="checkbox" value="maxparticles.png" data-label="Max Particles"> Max Particles
+      </label>
+    </div>
+
+    <div class="button-row">
+      <button type="button" onclick="genereerQRCodes()">1. Genereer Bonnen</button>
+      <button type="button" class="btn-secondary" onclick="window.print()">2. Opslaan als PDF / Afdrukken</button>
+      <button type="button" class="btn-clear" onclick="wisAlles()">Wissen</button>
+    </div>
+  </div>
+
+  <div class="pages-wrapper" id="qrGrid"></div>
+
+  <script>
+    const CODES_PER_PAGE = 25;
+
+    function parseCodes(rawInput) {
+      return rawInput
+        .split(/[\n,\s]+/)
+        .map(c => c.trim())
+        .filter(c => c.length > 0);
+    }
+
+    function setTodayHeader() {
+      const now = new Date();
+      const day = String(now.getDate()).padStart(2, '0');
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      document.getElementById('headerInput').value = `POGO GENT ${day}/${month}`;
+    }
+
+    function updateCodeStatus() {
+      const rawInput = document.getElementById('codesInput').value;
+      const codes = parseCodes(rawInput);
+      const pages = Math.ceil(codes.length / CODES_PER_PAGE);
+
+      const countEl = document.getElementById('codeCountInfo');
+      const dupEl = document.getElementById('duplicateWarning');
+
+      const codeWord = codes.length === 1 ? 'code' : 'codes';
+      const pageWord = pages === 1 ? 'A4-pagina' : "A4-pagina's";
+      countEl.textContent = `${codes.length} ${codeWord} — ${pages} ${pageWord}`;
+
+      const seen = new Set();
+      const duplicates = new Set();
+      for (const code of codes) {
+        if (seen.has(code)) {
+          duplicates.add(code);
+        } else {
+          seen.add(code);
+        }
+      }
+
+      if (duplicates.size > 0) {
+        dupEl.textContent = `Let op: ${duplicates.size} dubbele code(s) gevonden!`;
+      } else {
+        dupEl.textContent = '';
+      }
+    }
+
+    function getSelectedIcons() {
+      const checkboxes = document.querySelectorAll('#iconsPicker input[type="checkbox"]:checked');
+      return Array.from(checkboxes).map(cb => ({
+        src: cb.value,
+        alt: cb.dataset.label || cb.value
+      }));
+    }
+
+    function genereerQRCodes() {
+      const headerText = document.getElementById('headerInput').value.trim();
+      const rawInput = document.getElementById('codesInput').value;
+      const wrapper = document.getElementById('qrGrid');
+      wrapper.innerHTML = '';
+
+      updateCodeStatus();
+      const codes = parseCodes(rawInput);
+
+      if (codes.length === 0) {
+        alert('Plak eerst je codes in het tekstvak.');
+        return;
+      }
+
+      const selectedIcons = getSelectedIcons();
+      const iconsHtml = selectedIcons
+        .map(icon => `<img src="${icon.src}" class="item-icon" alt="${icon.alt}">`)
+        .join('');
+
+      for (let i = 0; i < codes.length; i += CODES_PER_PAGE) {
+        const chunk = codes.slice(i, i + CODES_PER_PAGE);
+        const pageGrid = document.createElement('div');
+        pageGrid.className = 'grid';
+
+        chunk.forEach(code => {
+          const shopUrl = `https://store.pokemongolive.com/offer-redemption?passcode=${encodeURIComponent(code)}`;
+          const qrImageUrl = `https://quickchart.io/qr?text=${encodeURIComponent(shopUrl)}&size=180&margin=1&ecLevel=L`;
+
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <div class="header-title">${headerText}</div>
+            <img src="${qrImageUrl}" class="qr-img" alt="QR">
+            <div class="code-box">${code}</div>
+            ${selectedIcons.length > 0 ? `<div class="icons-row">${iconsHtml}</div>` : ''}
+          `;
+          pageGrid.appendChild(card);
+        });
+
+        wrapper.appendChild(pageGrid);
+      }
+    }
+
+    function wisAlles() {
+      document.getElementById('codesInput').value = '';
+      document.getElementById('qrGrid').innerHTML = '';
+      updateCodeStatus();
+    }
+
+    setTodayHeader();
+    updateCodeStatus();
+  </script>
+
+</body>
+</html>
